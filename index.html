@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOCA ERP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f5f4;--surface:#fff;--surface2:#fafaf9;--border:#e5e5e4;--border2:#d1d1cf;--text:#1c1c1a;--text2:#6b6b69;--text3:#a3a3a0;--blue:#185fa5;--blue-bg:#e6f1fb;--green:#1a6b3a;--green-bg:#eaf3de;--red:#a32d2d;--red-bg:#fcebeb;--amber:#854f0b;--amber-bg:#faeeda;--radius:8px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;background:var(--bg);color:var(--text)}
+.topbar{display:flex;align-items:center;padding:0 20px;height:52px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.logo{font-weight:700;font-size:16px}.logo span{color:var(--blue)}
+.topbar-right{margin-left:auto;font-size:12px;color:var(--text3)}
+.nav{display:flex;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-item{display:flex;align-items:center;gap:5px;padding:10px 14px;font-size:13px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.nav-item.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+.main{padding:20px;max-width:1200px;margin:0 auto}
+.page{display:none}.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.card{background:var(--surface);border-radius:12px;padding:14px 16px;border:1px solid var(--border)}
+.card-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.card-value{font-size:22px;font-weight:700}
+.card-value.blue{color:var(--blue)}.card-value.green{color:var(--green)}.card-value.red{color:var(--red)}.card-value.amber{color:var(--amber)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface);color:var(--text)}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.success{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.btn.danger{background:var(--red-bg);color:var(--red);border-color:var(--red);padding:4px 9px;font-size:12px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+th{padding:9px 12px;font-size:11px;font-weight:600;color:var(--text3);text-align:left;background:var(--surface2);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.badge.pago,.badge.recebido,.badge.conciliado,.badge.aprovada,.badge.concluido{background:var(--green-bg);color:var(--green)}
+.badge.aberto,.badge.pendente,.badge.enviada,.badge.andamento{background:var(--blue-bg);color:var(--blue)}
+.badge.vencido,.badge.perdida{background:var(--red-bg);color:var(--red)}
+.badge.elaboracao{background:var(--amber-bg);color:var(--amber)}
+.badge.entrada{background:var(--green-bg);color:var(--green)}.badge.saida{background:var(--red-bg);color:var(--red)}
+.ti{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.ti button{padding:5px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer}
+.ti button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tc{display:none}.tc.active{display:block}
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.mo.open{display:flex}
+.md{background:var(--surface);border-radius:16px;padding:24px;width:500px;max-width:96vw;border:1px solid var(--border);max-height:90vh;overflow-y:auto}
+.md h3{font-size:16px;font-weight:600;margin-bottom:16px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fg.one{grid-template-columns:1fr}.fg.three{grid-template-columns:1fr 1fr 1fr}
+.fgi{display:flex;flex-direction:column;gap:3px}
+.fgi label{font-size:12px;font-weight:500;color:var(--text2)}
+input,select{padding:7px 10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13px;width:100%}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.empty{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+.ds{background:var(--surface);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--border)}
+.dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:10px}
+.dr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px}
+.dr:last-child{border-bottom:none}
+.dr.ind{padding-left:16px;color:var(--text2)}
+.dr.tot{font-weight:700;font-size:14px;padding-top:10px;border-top:2px solid var(--border2);border-bottom:none;margin-top:4px}
+.bs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bb{padding:5px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer}
+.bb.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ib{background:var(--blue-bg);border:1px solid #378add;border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--blue);margin-top:12px}
+.wb{background:var(--amber-bg);border:1px solid #ef9f27;border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--amber);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">TOCA <span>ERP</span></div>
+  <div class="topbar-right" id="td"></div>
+</div>
+<nav class="nav">
+  <div class="nav-item active" onclick="goTo('dashboard',this)">⊞ Dashboard</div>
+  <div class="nav-item" onclick="goTo('conciliacao',this)">🏦 Conciliação</div>
+  <div class="nav-item" onclick="goTo('financeiro',this)">💸 Financeiro</div>
+  <div class="nav-item" onclick="goTo('obras',this)">🏗 Obras</div>
+  <div class="nav-item" onclick="goTo('comercial',this)">📋 Comercial</div>
+  <div class="nav-item" onclick="goTo('dre',this)">📊 DRE</div>
+</nav>
+<div class="main">
+<div class="page active" id="page-dashboard">
+  <div class="cards" id="dc"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Vencendo em 7 dias</div>
+    <table><thead><tr><th>Descrição</th><th>Valor</th><th>Status</th></tr></thead><tbody id="dv"></tbody></table></div>
+    <div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Saldo bancário</div>
+    <table><thead><tr><th>Banco</th><th>Saldo</th><th>Situação</th></tr></thead><tbody id="db"></tbody></table></div>
+  </div>
+</div>
+<div class="page" id="page-conciliacao">
+  <div class="toolbar"><div class="bs" id="bsel"></div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" onclick="openM('ml')">+ Lançamento</button>
+      <button class="btn primary" onclick="openM('mb')">+ Conta bancária</button>
+    </div>
+  </div>
+  <div id="cc"><div class="empty">Carregando...</div></div>
+</div>
+<div class="page" id="page-financeiro">
+  <div class="ti">
+    <button class="active" onclick="sft('pagar',this)">Contas a pagar</button>
+    <button onclick="sft('receber',this)">Contas a receber</button>
+    <button onclick="sft('fluxo',this)">Fluxo de caixa</button>
+  </div>
+  <div class="tc active" id="fin-pagar">
+    <div class="toolbar"><div class="cards" style="margin:0;flex:1" id="fc"></div><button class="btn primary" onclick="openM('mp')">+ Nova conta</button></div>
+    <table><thead><tr><th>Vencimento</th><th>Descrição</th><th>Centro</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody id="tp"></tbody></table>
+  </div>
+  <div class="tc" id="fin-receber">
+    <div class="toolbar"><span></span><button class="btn primary" onclick="openM('mr')">+ Nova entrada</button></div>
+    <table><thead><tr><th>Data</th><th>Descrição</th><th>Cliente</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody id="trec"></tbody></table>
+  </div>
+  <div class="tc" id="fin-fluxo">
+    <table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Saldo</th></tr></thead><tbody id="tf"></tbody></table>
+  </div>
+</div>
+<div class="page" id="page-obras">
+  <div class="toolbar"><span style="font-size:16px;font-weight:600">Obras</span><button class="btn primary" onclick="openM('mo2')">+ Nova obra</button></div>
+  <table><thead><tr><th>Obra</th><th>Cliente</th><th>Contratado</th><th>Custo real</th><th>Margem</th><th>% Exec.</th><th>Status</th><th></th></tr></thead><tbody id="to"></tbody></table>
+</div>
+<div class="page" id="page-comercial">
+  <div class="ti"><button class="active" onclick="sct('propostas',this)">Propostas</button><button onclick="sct('clientes',this)">Clientes</button></div>
+  <div class="tc active" id="com-propostas">
+    <div class="toolbar"><span></span><button class="btn primary" onclick="openM('mpr')">+ Nova proposta</button></div>
+    <table><thead><tr><th>Data</th><th>Cliente</th><th>Objeto</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody id="tpr"></tbody></table>
+  </div>
+  <div class="tc" id="com-clientes">
+    <div class="toolbar"><span></span><button class="btn primary" onclick="openM('mcl')">+ Novo cliente</button></div>
+    <table><thead><tr><th>Cliente</th><th>Contato</th><th>E-mail</th><th>Telefone</th><th></th></tr></thead><tbody id="tcl"></tbody></table>
+  </div>
+</div>
+<div class="page" id="page-dre">
+  <div style="font-size:16px;font-weight:600;margin-bottom:16px">DRE — Toca Empreiteira + Toca Engenharia</div>
+  <div id="dre"><div class="empty">Carregando...</div></div>
+</div>
+</div>
+
+<!-- MODAIS -->
+<div class="mo" id="mb"><div class="md"><h3>Nova conta bancária</h3>
+  <div class="fg one"><div class="fgi"><label>Banco</label><input id="b1" placeholder="Ex: Nubank, BTG, Inter"></div></div>
+  <div class="fg"><div class="fgi"><label>Agência</label><input id="b2"></div><div class="fgi"><label>Conta</label><input id="b3"></div></div>
+  <div class="fg one"><div class="fgi"><label>Saldo atual (R$)</label><input id="b4" type="number" step="0.01"></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mb')">Cancelar</button><button class="btn primary" onclick="sBanco()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="ml"><div class="md"><h3>Novo lançamento bancário</h3>
+  <div class="fg one"><div class="fgi"><label>Conta</label><select id="l1"></select></div></div>
+  <div class="fg"><div class="fgi"><label>Data</label><input id="l2" type="date"></div><div class="fgi"><label>Tipo</label><select id="l3"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div></div>
+  <div class="fg"><div class="fgi"><label>Valor (R$)</label><input id="l4" type="number" step="0.01"></div><div class="fgi"><label>Categoria</label><select id="l5"><option>Receita de obra</option><option>Aluguel recebido</option><option>Adiantamento cliente</option><option>Pagamento fornecedor</option><option>Simples Nacional</option><option>Folha/Mão de obra</option><option>Equipamento/Locação</option><option>Despesa administrativa</option><option>Transferência</option><option>Outros</option></select></div></div>
+  <div class="fg one"><div class="fgi"><label>Descrição</label><input id="l6"></div></div>
+  <div class="fg one"><div class="fgi"><label>Status</label><select id="l7"><option value="pendente">Pendente conciliação</option><option value="conciliado">Conciliado</option></select></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('ml')">Cancelar</button><button class="btn primary" onclick="sLanc()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="mp"><div class="md"><h3>Nova conta a pagar</h3>
+  <div class="fg"><div class="fgi"><label>Descrição</label><input id="p1"></div><div class="fgi"><label>Valor (R$)</label><input id="p2" type="number" step="0.01"></div></div>
+  <div class="fg three"><div class="fgi"><label>Vencimento</label><input id="p3" type="date"></div><div class="fgi"><label>Centro de custo</label><select id="p4"><option>Escritório Central</option><option>Toca Empreiteira</option><option>Toca Engenharia</option><option>Obra Tiberina</option><option>Obra Fernando</option><option>Galpão Toca</option></select></div><div class="fgi"><label>Status</label><select id="p5"><option value="aberto">Em aberto</option><option value="pago">Pago</option><option value="vencido">Vencido</option></select></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mp')">Cancelar</button><button class="btn primary" onclick="sPagar()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="mr"><div class="md"><h3>Nova conta a receber</h3>
+  <div class="fg"><div class="fgi"><label>Descrição</label><input id="r1"></div><div class="fgi"><label>Valor (R$)</label><input id="r2" type="number" step="0.01"></div></div>
+  <div class="fg"><div class="fgi"><label>Data prevista</label><input id="r3" type="date"></div><div class="fgi"><label>Cliente</label><input id="r4"></div></div>
+  <div class="fg one"><div class="fgi"><label>Status</label><select id="r5"><option value="pendente">Pendente</option><option value="recebido">Recebido</option></select></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mr')">Cancelar</button><button class="btn primary" onclick="sRec()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="mo2"><div class="md"><h3>Nova obra</h3>
+  <div class="fg"><div class="fgi"><label>Nome da obra</label><input id="o1"></div><div class="fgi"><label>Cliente</label><input id="o2"></div></div>
+  <div class="fg three"><div class="fgi"><label>Valor contratado (R$)</label><input id="o3" type="number" step="0.01"></div><div class="fgi"><label>Custo real (R$)</label><input id="o4" type="number" step="0.01"></div><div class="fgi"><label>% Executado</label><input id="o5" type="number" min="0" max="100"></div></div>
+  <div class="fg"><div class="fgi"><label>Status</label><select id="o6"><option value="andamento">Em andamento</option><option value="concluido">Concluído</option><option value="proposta">Proposta</option></select></div><div class="fgi"><label>Pedido</label><input id="o7"></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mo2')">Cancelar</button><button class="btn primary" onclick="sObra()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="mpr"><div class="md"><h3>Nova proposta</h3>
+  <div class="fg"><div class="fgi"><label>Cliente</label><input id="pr1"></div><div class="fgi"><label>Objeto</label><input id="pr2"></div></div>
+  <div class="fg"><div class="fgi"><label>Valor (R$)</label><input id="pr3" type="number" step="0.01"></div><div class="fgi"><label>Status</label><select id="pr4"><option value="elaboracao">Em elaboração</option><option value="enviada">Enviada</option><option value="aprovada">Aprovada</option><option value="perdida">Não aprovada</option></select></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mpr')">Cancelar</button><button class="btn primary" onclick="sProp()">Salvar</button></div>
+</div></div>
+
+<div class="mo" id="mcl"><div class="md"><h3>Novo cliente</h3>
+  <div class="fg"><div class="fgi"><label>Nome</label><input id="c1"></div><div class="fgi"><label>Contato</label><input id="c2"></div></div>
+  <div class="fg"><div class="fgi"><label>E-mail</label><input id="c3" type="email"></div><div class="fgi"><label>Telefone</label><input id="c4"></div></div>
+  <div class="mf"><button class="btn" onclick="closeM('mcl')">Cancelar</button><button class="btn primary" onclick="sCli()">Salvar</button></div>
+</div></div>
+
+<script>
+const SB_URL='https://icpfdpmhrdqjuaylweof.supabase.co';
+const SB_KEY='sb_publishable_dKlsAeyUpSaAGNho3Beeuw_Wtrba7Vk';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const fmt=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fD=s=>s?new Date(s+'T00:00:00').toLocaleDateString('pt-BR'):'—';
+const today=new Date();
+document.getElementById('td').textContent=today.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+let bAtivo=0;
+function goTo(p,el){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');el.classList.add('active');({dashboard:lDash,conciliacao:lConcil,financeiro:lFin,obras:lObras,comercial:lProp,dre:lDRE})[p]()}
+function sft(t,el){document.querySelectorAll('#page-financeiro .tc').forEach(x=>x.classList.remove('active'));document.getElementById('fin-'+t).classList.add('active');el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));el.classList.add('active');if(t==='fluxo')lFluxo()}
+function sct(t,el){document.querySelectorAll('#page-comercial .tc').forEach(x=>x.classList.remove('active'));document.getElementById('com-'+t).classList.add('active');el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));el.classList.add('active');if(t==='clientes')lCli()}
+function openM(id){if(id==='ml')popBSel();document.getElementById(id).classList.add('open')}
+function closeM(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+async function popBSel(){const{data}=await sb.from('bancos').select('id,nome');document.getElementById('l1').innerHTML=(data||[]).map(b=>`<option value="${b.id}">${b.nome}</option>`).join('')}
+async function lDash(){
+  const[{data:c},{data:r},{data:bn},{data:l}]=await Promise.all([sb.from('contas_pagar').select('*'),sb.from('contas_receber').select('*'),sb.from('bancos').select('*'),sb.from('lancamentos').select('banco_id,status')]);
+  const pg=(c||[]).filter(x=>x.status!=='pago').reduce((s,x)=>s+Number(x.valor),0);
+  const ar=(r||[]).filter(x=>x.status!=='recebido').reduce((s,x)=>s+Number(x.valor),0);
+  const sb2=(bn||[]).reduce((s,x)=>s+Number(x.saldo),0);
+  document.getElementById('dc').innerHTML=`<div class="card"><div class="card-label">Saldo bancário</div><div class="card-value blue">${fmt(sb2)}</div></div><div class="card"><div class="card-label">A receber</div><div class="card-value green">${fmt(ar)}</div></div><div class="card"><div class="card-label">A pagar</div><div class="card-value red">${fmt(pg)}</div></div><div class="card"><div class="card-label">Resultado</div><div class="card-value ${ar-pg>=0?'green':'red'}">${fmt(ar-pg)}</div></div>`;
+  const v7=(c||[]).filter(x=>{if(x.status==='pago')return false;const d=(new Date(x.vencimento+'T00:00:00')-today)/86400000;return d>=-1&&d<=7});
+  document.getElementById('dv').innerHTML=v7.length?v7.map(x=>`<tr><td>${x.descricao.substring(0,32)}</td><td>${fmt(x.valor)}</td><td><span class="badge ${x.status}">${x.status}</span></td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nenhuma</td></tr>';
+  document.getElementById('db').innerHTML=(bn||[]).map(b=>{const p=(l||[]).filter(x=>x.banco_id===b.id&&x.status==='pendente').length;return`<tr><td>${b.nome}</td><td style="font-weight:700">${fmt(b.saldo)}</td><td><span class="badge ${p?'aberto':'pago'}">${p?p+' pend.':'OK'}</span></td></tr>`}).join('')||'<tr><td colspan="3" class="empty">Nenhum banco</td></tr>';
+}
+async function lConcil(){
+  const{data:bn}=await sb.from('bancos').select('*');
+  if(!bn||!bn.length){document.getElementById('bsel').innerHTML='';document.getElementById('cc').innerHTML='<div class="empty">Nenhuma conta bancária cadastrada.</div>';return}
+  document.getElementById('bsel').innerHTML=bn.map((b,i)=>`<button class="bb ${i===bAtivo?'active':''}" onclick="setBAtivo(${i})">${b.nome}</button>`).join('');
+  const banco=bn[bAtivo];
+  const{data:l}=await sb.from('lancamentos').select('*').eq('banco_id',banco.id).order('data',{ascending:false});
+  const pend=(l||[]).filter(x=>x.status==='pendente').length;
+  const sC=(l||[]).filter(x=>x.status==='conciliado').reduce((s,x)=>s+(x.tipo==='entrada'?Number(x.valor):-Number(x.valor)),0);
+  const diff=Number(banco.saldo)-sC;
+  let h=`<div class="cards"><div class="card"><div class="card-label">Saldo informado</div><div class="card-value blue">${fmt(banco.saldo)}</div></div><div class="card"><div class="card-label">Saldo conciliado</div><div class="card-value ${sC>=0?'green':'red'}">${fmt(sC)}</div></div><div class="card"><div class="card-label">Diferença</div><div class="card-value ${Math.abs(diff)<0.01?'green':'red'}">${fmt(diff)}</div></div></div>`;
+  if(pend>0)h+=`<div class="wb">⚠ ${pend} lançamento(s) pendente(s) de conciliação</div>`;
+  h+=`<table><thead><tr><th style="width:30px"></th><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody>`;
+  if(l&&l.length){h+=l.map(x=>`<tr><td><input type="checkbox" ${x.status==='conciliado'?'checked':''} style="cursor:pointer;accent-color:var(--blue)" onchange="tConcil(${x.id},this.checked)"></td><td>${fD(x.data)}</td><td>${x.descricao}</td><td style="font-size:11px;color:var(--text3)">${x.categoria||'—'}</td><td><span class="badge ${x.tipo}">${x.tipo==='entrada'?'Entrada':'Saída'}</span></td><td style="font-weight:700;color:${x.tipo==='entrada'?'var(--green)':'var(--red)'}">${x.tipo==='entrada'?'+':'-'} ${fmt(x.valor)}</td><td><span class="badge ${x.status}">${x.status==='conciliado'?'Conciliado':'Pendente'}</span></td><td><button class="btn danger" onclick="dLanc(${x.id})">✕</button></td></tr>`).join('')}else{h+='<tr><td colspan="8" class="empty">Nenhum lançamento nesta conta.</td></tr>'}
+  h+=`</tbody></table><div class="ib">Marque o checkbox para conciliar. O saldo conciliado deve bater com o extrato do banco.</div>`;
+  document.getElementById('cc').innerHTML=h;
+}
+function setBAtivo(i){bAtivo=i;lConcil()}
+async function tConcil(id,c){await sb.from('lancamentos').update({status:c?'conciliado':'pendente'}).eq('id',id);lConcil();lDash()}
+async function dLanc(id){if(!confirm('Excluir?'))return;await sb.from('lancamentos').delete().eq('id',id);lConcil();lDash()}
+async function lFin(){
+  const[{data:c},{data:r}]=await Promise.all([sb.from('contas_pagar').select('*').order('vencimento'),sb.from('contas_receber').select('*').order('data_prevista')]);
+  const tot=(c||[]).reduce((s,x)=>s+Number(x.valor),0),pg=(c||[]).filter(x=>x.status==='pago').reduce((s,x)=>s+Number(x.valor),0),ab=(c||[]).filter(x=>x.status!=='pago').reduce((s,x)=>s+Number(x.valor),0);
+  document.getElementById('fc').innerHTML=`<div class="card"><div class="card-label">Total</div><div class="card-value">${fmt(tot)}</div></div><div class="card"><div class="card-label">Pago</div><div class="card-value green">${fmt(pg)}</div></div><div class="card"><div class="card-label">Em aberto</div><div class="card-value red">${fmt(ab)}</div></div>`;
+  document.getElementById('tp').innerHTML=(c||[]).map(x=>`<tr><td>${fD(x.vencimento)}</td><td>${x.descricao}</td><td style="font-size:11px;color:var(--text3)">${x.centro_custo||'—'}</td><td style="font-weight:700">${fmt(x.valor)}</td><td><span class="badge ${x.status}">${x.status==='aberto'?'Em aberto':x.status==='pago'?'Pago':'Vencido'}</span></td><td style="display:flex;gap:4px">${x.status!=='pago'?`<button class="btn success" onclick="mPago(${x.id})">✓ Pago</button>`:''}<button class="btn danger" onclick="dPagar(${x.id})">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhuma conta</td></tr>';
+  document.getElementById('trec').innerHTML=(r||[]).map(x=>`<tr><td>${fD(x.data_prevista)}</td><td>${x.descricao}</td><td>${x.cliente||'—'}</td><td style="font-weight:700;color:var(--green)">${fmt(x.valor)}</td><td><span class="badge ${x.status}">${x.status==='recebido'?'Recebido':'Pendente'}</span></td><td style="display:flex;gap:4px">${x.status!=='recebido'?`<button class="btn success" onclick="mRec(${x.id})">✓</button>`:''}<button class="btn danger" onclick="dRec(${x.id})">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhuma entrada</td></tr>';
+}
+async function lFluxo(){
+  const[{data:r},{data:p}]=await Promise.all([sb.from('contas_receber').select('*').order('data_prevista'),sb.from('contas_pagar').select('*').eq('status','pago').order('vencimento')]);
+  const all=[...(r||[]).map(x=>({d:x.data_prevista,t:'entrada',v:Number(x.valor),n:x.descricao})),...(p||[]).map(x=>({d:x.vencimento,t:'saida',v:Number(x.valor),n:x.descricao}))].sort((a,b)=>new Date(a.d)-new Date(b.d));
+  let s=0;document.getElementById('tf').innerHTML=all.map(x=>{s+=x.t==='entrada'?x.v:-x.v;return`<tr><td>${fD(x.d)}</td><td>${x.n}</td><td><span class="badge ${x.t}">${x.t==='entrada'?'Entrada':'Saída'}</span></td><td style="color:${x.t==='entrada'?'var(--green)':'var(--red)'}">${fmt(x.v)}</td><td style="font-weight:700;color:${s>=0?'var(--green)':'var(--red)'}">${fmt(s)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Sem movimentações</td></tr>';
+}
+async function mPago(id){await sb.from('contas_pagar').update({status:'pago'}).eq('id',id);lFin();lDash()}
+async function mRec(id){await sb.from('contas_receber').update({status:'recebido'}).eq('id',id);lFin();lDash()}
+async function dPagar(id){if(!confirm('Excluir?'))return;await sb.from('contas_pagar').delete().eq('id',id);lFin();lDash()}
+async function dRec(id){if(!confirm('Excluir?'))return;await sb.from('contas_receber').delete().eq('id',id);lFin();lDash()}
+async function lObras(){
+  const{data}=await sb.from('obras').select('*').order('created_at',{ascending:false});
+  document.getElementById('to').innerHTML=(data||[]).map(o=>{const m=Number(o.valor_contratado)-Number(o.custo_real||0);const pm=o.valor_contratado>0?(m/Number(o.valor_contratado)*100).toFixed(1):0;return`<tr><td><strong>${o.nome}</strong>${o.pedido?`<br><span style="font-size:11px;color:var(--text3)">${o.pedido}</span>`:''}</td><td>${o.cliente}</td><td>${o.valor_contratado?fmt(o.valor_contratado):'—'}</td><td>${fmt(o.custo_real||0)}</td><td style="color:${m>=0?'var(--green)':'var(--red)'}">${o.valor_contratado?pm+'%':'—'}</td><td><span class="badge aberto">${o.percentual_executado||0}%</span></td><td><span class="badge ${o.status}">${o.status==='andamento'?'Em andamento':o.status==='concluido'?'Concluído':'Proposta'}</span></td><td><button class="btn danger" onclick="dObra(${o.id})">✕</button></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">Nenhuma obra</td></tr>';
+}
+async function dObra(id){if(!confirm('Excluir?'))return;await sb.from('obras').delete().eq('id',id);lObras()}
+async function lProp(){
+  const{data}=await sb.from('propostas').select('*').order('created_at',{ascending:false});
+  const sN={elaboracao:'Em elaboração',enviada:'Enviada',aprovada:'Aprovada',perdida:'Não aprovada'};
+  document.getElementById('tpr').innerHTML=(data||[]).map(p=>`<tr><td>${fD(p.data_envio)}</td><td><strong>${p.cliente}</strong></td><td>${p.objeto||'—'}</td><td>${p.valor?fmt(p.valor):'—'}</td><td><span class="badge ${p.status}">${sN[p.status]}</span></td><td><button class="btn danger" onclick="dProp(${p.id})">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhuma proposta</td></tr>';
+}
+async function lCli(){
+  const{data}=await sb.from('clientes').select('*').order('nome');
+  document.getElementById('tcl').innerHTML=(data||[]).map(c=>`<tr><td><strong>${c.nome}</strong></td><td>${c.contato||'—'}</td><td style="font-size:12px">${c.email||'—'}</td><td>${c.telefone||'—'}</td><td><button class="btn danger" onclick="dCli(${c.id})">✕</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum cliente</td></tr>';
+}
+async function dProp(id){if(!confirm('Excluir?'))return;await sb.from('propostas').delete().eq('id',id);lProp()}
+async function dCli(id){if(!confirm('Excluir?'))return;await sb.from('clientes').delete().eq('id',id);lCli()}
+async function lDRE(){
+  const[{data:r},{data:p},{data:o}]=await Promise.all([sb.from('contas_receber').select('valor'),sb.from('contas_pagar').select('descricao,valor'),sb.from('obras').select('custo_real')]);
+  const rB=(r||[]).reduce((s,x)=>s+Number(x.valor),0);
+  const imp=(p||[]).filter(x=>x.descricao.toLowerCase().includes('simples')||x.descricao.toLowerCase().includes('iss')).reduce((s,x)=>s+Number(x.valor),0);
+  const rL=rB-imp,cO=(o||[]).reduce((s,x)=>s+Number(x.custo_real||0),0),lB=rL-cO;
+  const dA=(p||[]).filter(x=>x.descricao.toLowerCase().includes('marlon')||x.descricao.toLowerCase().includes('internet')).reduce((s,x)=>s+Number(x.valor),0);
+  const dF=(p||[]).filter(x=>x.descricao.toLowerCase().includes('empréstimo')||x.descricao.toLowerCase().includes('parcela')).reduce((s,x)=>s+Number(x.valor),0);
+  const dO=(p||[]).filter(x=>x.descricao.toLowerCase().includes('medicina')||x.descricao.toLowerCase().includes('érica')).reduce((s,x)=>s+Number(x.valor),0);
+  const eb=lB-dA-dO,lL=eb-dF,mg=rB>0?(lL/rB*100).toFixed(1):0;
+  const row=(n,v,tot=false,ind=false)=>`<div class="dr ${tot?'tot':''} ${ind?'ind':''}"><span>${n}</span><span style="font-weight:${tot?700:400};color:${v<0?'var(--red)':tot&&v>0?'var(--green)':'inherit'}">${fmt(v)}</span></div>`;
+  document.getElementById('dre').innerHTML=`
+    <div class="ds"><div class="dt">Receitas</div>${row('Receita bruta de obras',rB)}${row('(–) Tributos (Simples/ISS)',-imp,false,true)}${row('Receita líquida',rL,true)}</div>
+    <div class="ds"><div class="dt">Custos diretos</div>${row('(–) Custo direto das obras',-cO,false,true)}${row('Lucro bruto',lB,true)}</div>
+    <div class="ds"><div class="dt">Despesas operacionais</div>${row('(–) Administrativas',-dA,false,true)}${row('(–) Outras (medicina, jurídico)',-dO,false,true)}${row('EBITDA',eb,true)}</div>
+    <div class="ds"><div class="dt">Resultado final</div>${row('(–) Despesas financeiras',-dF,false,true)}${row('Lucro líquido',lL,true)}<div class="dr" style="margin-top:6px"><span style="color:var(--text3)">% Margem líquida</span><span style="font-weight:700;font-size:18px;color:${lL>=0?'var(--green)':'var(--red)'}">${mg}%</span></div></div>
+    <div class="ib">DRE consolidado — Toca Empreiteira + Toca Engenharia. Atualiza automaticamente.</div>`;
+}
+async function sBanco(){const d={nome:document.getElementById('b1').value,agencia:document.getElementById('b2').value,conta:document.getElementById('b3').value,saldo:Number(document.getElementById('b4').value)||0};if(!d.nome){alert('Informe o banco');return}await sb.from('bancos').insert(d);closeM('mb');['b1','b2','b3','b4'].forEach(i=>document.getElementById(i).value='');lConcil();lDash()}
+async function sLanc(){const d={banco_id:Number(document.getElementById('l1').value),data:document.getElementById('l2').value,tipo:document.getElementById('l3').value,valor:Number(document.getElementById('l4').value)||0,categoria:document.getElementById('l5').value,descricao:document.getElementById('l6').value,status:document.getElementById('l7').value};if(!d.descricao||!d.valor){alert('Preencha descrição e valor');return}await sb.from('lancamentos').insert(d);closeM('ml');lConcil();lDash()}
+async function sPagar(){const d={descricao:document.getElementById('p1').value,valor:Number(document.getElementById('p2').value)||0,vencimento:document.getElementById('p3').value,centro_custo:document.getElementById('p4').value,status:document.getElementById('p5').value};if(!d.descricao||!d.valor){alert('Preencha descrição e valor');return}await sb.from('contas_pagar').insert(d);closeM('mp');lFin();lDash()}
+async function sRec(){const d={descricao:document.getElementById('r1').value,valor:Number(document.getElementById('r2').value)||0,data_prevista:document.getElementById('r3').value,cliente:document.getElementById('r4').value,status:document.getElementById('r5').value};if(!d.descricao||!d.valor){alert('Preencha descrição e valor');return}await sb.from('contas_receber').insert(d);closeM('mr');lFin();lDash()}
+async function sObra(){const d={nome:document.getElementById('o1').value,cliente:document.getElementById('o2').value,valor_contratado:Number(document.getElementById('o3').value)||0,custo_real:Number(document.getElementById('o4').value)||0,percentual_executado:Number(document.getElementById('o5').value)||0,status:document.getElementById('o6').value,pedido:document.getElementById('o7').value};if(!d.nome){alert('Preencha o nome');return}await sb.from('obras').insert(d);closeM('mo2');lObras()}
+async function sProp(){const d={cliente:document.getElementById('pr1').value,objeto:document.getElementById('pr2').value,valor:Number(document.getElementById('pr3').value)||0,status:document.getElementById('pr4').value,data_envio:new Date().toISOString().split('T')[0]};if(!d.cliente){alert('Preencha o cliente');return}await sb.from('propostas').insert(d);closeM('mpr');lProp()}
+async function sCli(){const d={nome:document.getElementById('c1').value,contato:document.getElementById('c2').value,email:document.getElementById('c3').value,telefone:document.getElementById('c4').value};if(!d.nome){alert('Preencha o nome');return}await sb.from('clientes').insert(d);closeM('mcl');lCli()}
+lDash();
+</script>
+</body>
+</html>
